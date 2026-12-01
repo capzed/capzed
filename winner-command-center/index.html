@@ -85,7 +85,7 @@ const titles={home:"Home",tasks:"My Tasks",schedule:"Schedule",community:"Commun
 function render(){let page=pages[db.page]?db.page:"home";db.page=page;$("#title").textContent=titles[page];$("#screen").innerHTML=pages[page]();document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.go===page||(page==="history"||page==="review"||page==="settings"||page==="backup")&&b.dataset.go==="more"));save();}
 function go(page){db.page=page;render();window.scrollTo(0,0);}
 function download(data,name){let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-$("#app").addEventListener("click",async e=>{let b=e.target.closest("button");if(!b)return;try{
+document.addEventListener("click",async e=>{let b=e.target.closest("button");if(!b)return;try{
 if(b.dataset.go){go(b.dataset.go);return;}
 if(b.hasAttribute("data-new-task")){db.page="tasks";$("#title").textContent="New task";$("#screen").innerHTML=taskForm();return;}
 if(b.dataset.done){let t=db.tasks.find(x=>x.id===b.dataset.done);if(t){t.status="done";t.completedAt=now();cancelReminder(t.id);log("task_completed","Task completed: "+t.title);}render();return;}
