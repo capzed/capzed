@@ -77,16 +77,100 @@ function community(){let pending=db.members.filter(m=>!m.welcomed),qs=db.questio
 const quickReplies=["Hey! Welcome to the community. Great to have you here. Feel free to join the discussions and ask questions!","Interesting perspective! What are you watching next, and what would invalidate your idea?","Who's joining the call today? Bring your questions and let's have a productive session!","Sorry to hear that. Take a moment to review what happened and don't feel pressured to jump straight back into another trade.","One key takeaway: focus on context, invalidation and disciplined risk management."];
 function buildReplyIdeas(comment){
   const clean=comment.trim().replace(/\s+/g," ");
+  const lower=clean.toLowerCase();
+  const words=clean.match(/[A-Za-z0-9$'.-]+/g)||[];
+  const symbol=(clean.match(/\b[A-Z]{2,8}(?:USDT|USD|BTC)?\b/)||[])[0]||"";
+  const level=(clean.match(/\$?\d+(?:\.\d+)?%?/)||[])[0]||"";
   const hasQuestion=/\?/.test(clean);
-  const crypto=/\b(btc|bitcoin|eth|ethereum|altcoin|alts|long|short|entry|stop ?loss|tp[1-5]|liquidity|fvg|order ?block|funding|dominance|market|chart|trade|trading)\b/i.test(clean);
-  const topic=crypto?"this setup":"this";
-  return [
-    "Yeah I see ur point tbh. What would make you change your mind here?",
-    "Interesting take 👀 I’m not 100% convinced tho. What’s the main thing you’re looking at?",
-    hasQuestion?"Good question. I’d look at the context first, not just one signal. What do you think is the key level?":"Fair point. The context matters a lot with "+topic+". What are you watching next?",
-    "Ngl this could go either way. What would invalidate your idea?",
-    "I get what you mean. Maybe worth waiting for confirmation imo. What would you need to see?"
+  const isLoss=/\b(loss|lost|liquidat|rekt|stopped out|stop.?loss|sl hit|red day|down bad)\b/i.test(clean);
+  const isWin=/\b(profit|tp[1-5]|take.?profit|closed green|win|winning|runner|secured)\b/i.test(clean);
+  const isBull=/\b(bullish|long|pump|breakout up|higher|buy|buyers|uptrend)\b/i.test(clean);
+  const isBear=/\b(bearish|short|dump|breakdown|lower|sell|sellers|downtrend)\b/i.test(clean);
+  const isQuestion=/\b(why|how|what|when|where|anyone|should i|thoughts|opinion|entry|target|stop)\b/i.test(lower);
+  const isAnalysis=/\b(btc|bitcoin|eth|ethereum|dominance|liquidity|fvg|order block|ob|support|resistance|trend|chart|structure|volume|funding|cpi|fomc)\b/i.test(lower);
+  const topic=symbol || (/\bbitcoin|btc\b/i.test(clean)?"BTC":/\bethereum|\beth\b/i.test(clean)?"ETH":/\baltcoins|alts\b/i.test(clean)?"alts":/\bmarket\b/i.test(clean)?"the market":/\bentry|setup|trade\b/i.test(clean)?"this setup":"that");
+  const anchor=level?" around "+level: "";
+  const quote=words.length>4?words.slice(0,Math.min(7,words.length)).join(" "):clean;
+  const seed=Array.from(lower).reduce((n,ch)=>(n*31+ch.charCodeAt(0))>>>0,7);
+  const endings=[
+    "What are you watching to confirm it?",
+    "What would invalidate that idea?",
+    "You got a level in mind?",
+    "Curious what the next move is from here.",
+    "Whats the main thing that would change your view?"
   ];
+  const ask=endings[seed%endings.length];
+  let ideas=[];
+  if(isLoss){
+    ideas=[
+      "Ahh rough one man. Was it the level that failed or the entry timing?",
+      "Happens bro, dont rush the next trade. Did you follow your risk plan?",
+      "That hurts. Was there any warning in the structure before it moved against you?",
+      "Take a breather first. What did this trade teach you for the next setup?",
+      "Damn, sorry to hear that. Was your invalidation clear before you entered?"
+    ];
+  } else if(isWin){
+    ideas=[
+      "Nice one bro 🔥 did you take full TP or leave a runner?",
+      "Clean! What was the main confluence behind that entry?",
+      "Love to see it. Was that your planned target or did you manage it on the way?",
+      "Well played man, discipline pays. How did you manage the risk on this one?",
+      "Good stuff 👏 was "+topic+" the level you had marked before the move?"
+    ];
+  } else if(isBull && isBear){
+    ideas=[
+      "Both sides have a case here tbh. Which level decides direction for you?",
+      "Could be a messy range before the next move. What confirms the breakout?",
+      "I see the bullish and bearish points. What would invalidate your preferred side?",
+      "Not an easy read rn. Are you waiting for a close or taking an early entry?",
+      "Interesting view. What would make you flip bias?"
+    ];
+  } else if(isBull){
+    ideas=[
+      "Bullish on "+topic+" then 👀 what level needs to break to confirm?",
+      "I can see the long idea, but are buyers actually holding the move?",
+      "Could work if momentum follows. Where is your invalidation?",
+      "You looking for continuation or a retest first?",
+      "Fair, but I wouldnt chase it. What confirmation are you waiting for?"
+    ];
+  } else if(isBear){
+    ideas=[
+      "You leaning short on "+topic+"? What support are you watching below?",
+      "I see the bearish case. Do we have a clean breakdown or still range noise?",
+      "Could be, but sellers need to show up. What confirms it for you?",
+      "Are you waiting for a retest before looking for the short?",
+      "Interesting. Where would this bearish idea be invalidated?"
+    ];
+  } else if(isQuestion || hasQuestion){
+    ideas=[
+      "Good question. For me the key is the context around "+topic+". What timeframe are you looking at?",
+      "I’d check the structure first, then the confirmation. Are you looking at spot or futures?",
+      "Depends on the level tbh. What price are you watching?",
+      "Fair question 👀 what have you got on your chart so far?",
+      "Could be a few things. Is this about the entry, risk or direction?"
+    ];
+  } else if(isAnalysis){
+    ideas=[
+      "That "+topic+" point is worth watching. Which timeframe gives you the clearest confirmation?",
+      "Interesting read. Is liquidity the main driver here or are you seeing structure shift too?",
+      "I get the idea, but I’d want confirmation before calling direction. "+ask,
+      "Could be important for the next move. Is volume supporting what you're seeing?",
+      "Good observation. What level would prove this analysis wrong?"
+    ];
+  } else {
+    ideas=[
+      "I get what you're saying about "+quote+". What makes you lean that way?",
+      "Interesting take tbh. Got an example from the chart?",
+      "Not sure I fully agree, but there's a point there. How do you see it playing out?",
+      "Yeah could be. What do you think most people are missing here?",
+      "Fair enough man. Whats the next thing you'd watch?"
+    ];
+  }
+  if(symbol) ideas=ideas.map(s=>s.replace(/\bthis setup\b/g,symbol));
+  if(level && isAnalysis) ideas[1]=ideas[1].replace(/\?$/, " near "+level+"?");
+  if(hasQuestion && !isLoss && !isWin) ideas[4]= "On your point: "+quote+". "+ask;
+  const rotate=seed%ideas.length;
+  return ideas.slice(rotate).concat(ideas.slice(0,rotate));
 }
 
 function alerts(){let a=db.reminders.filter(r=>r.status==="pending").sort((x,y)=>new Date(x.when)-new Date(y.when));return `<div class="card"><h2>Notification settings</h2><p class="muted">Permission: ${"Notification"in window?Notification.permission:"Not supported"}</p><button class="btn full" data-notify>ENABLE LOCAL NOTIFICATIONS</button><p class="smallnote">Browser notifications may not run on time if Android suspends or closes the browser.</p></div><div class="card"><h2>Pending reminders (${a.length})</h2>${a.map(r=>`<div class="item"><b>${esc(r.title)}</b><p class="muted">${fmt(r.when)}</p><button class="btn danger small" data-cancel="${r.id}">CANCEL</button></div>`).join("")||"<p class='empty'>No pending reminders.</p>"}</div><div class="card"><h3>RECENTLY TRIGGERED</h3>${db.reminders.filter(r=>r.status==="fired").slice(-10).reverse().map(r=>`<div class="item">${esc(r.title)}<p class="muted">${fmt(r.when)}</p></div>`).join("")||"<p class='empty'>No alerts triggered.</p>"}</div>`;}
